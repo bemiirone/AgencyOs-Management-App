@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { catchError, tap, throwError } from 'rxjs';
 import { signalStore, withState, withMethods, patchState } from '@ngrx/signals';
-import { withReduxDevtools } from './with-redux-devtools';
+import { withReduxDevtools, devtoolsSend } from './with-redux-devtools';
 import { Task } from '../shared/models/task.model';
 import { PaginatedResponse } from '../shared/models/paginated-response.model';
 import { API_CONFIG } from '../core/config/api.config';
@@ -39,12 +39,14 @@ export const TaskStore = signalStore(
               totalPages: response.totalPages,
               isLoading: false,
             });
+            devtoolsSend(store, 'TaskStore', 'loadTasks');
           }),
           catchError((error) => {
             patchState(store, {
               error: error.error?.message || 'Failed to load tasks',
               isLoading: false,
             });
+            devtoolsSend(store, 'TaskStore', 'loadTasks failed');
             return throwError(() => error);
           })
         );
@@ -60,12 +62,14 @@ export const TaskStore = signalStore(
               total: response.total,
               isLoading: false,
             });
+            devtoolsSend(store, 'TaskStore', 'loadAllTasks');
           }),
           catchError((error) => {
             patchState(store, {
               error: error.error?.message || 'Failed to load tasks',
               isLoading: false,
             });
+            devtoolsSend(store, 'TaskStore', 'loadAllTasks failed');
             return throwError(() => error);
           })
         );
@@ -80,12 +84,14 @@ export const TaskStore = signalStore(
               tasks,
               isLoading: false,
             });
+            devtoolsSend(store, 'TaskStore', 'loadTasksByProject');
           }),
           catchError((error) => {
             patchState(store, {
               error: error.error?.message || 'Failed to load tasks',
               isLoading: false,
             });
+            devtoolsSend(store, 'TaskStore', 'loadTasksByProject failed');
             return throwError(() => error);
           })
         );
@@ -100,12 +106,14 @@ export const TaskStore = signalStore(
               selectedTask: task,
               isLoading: false,
             });
+            devtoolsSend(store, 'TaskStore', 'loadTask');
           }),
           catchError((error) => {
             patchState(store, {
               error: error.error?.message || 'Failed to load task',
               isLoading: false,
             });
+            devtoolsSend(store, 'TaskStore', 'loadTask failed');
             return throwError(() => error);
           })
         );
@@ -121,6 +129,7 @@ export const TaskStore = signalStore(
               isLoading: false,
             });
             toast.success('Task created successfully');
+            devtoolsSend(store, 'TaskStore', 'createTask');
           }),
           catchError((error) => {
             patchState(store, {
@@ -128,6 +137,7 @@ export const TaskStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to create task');
+            devtoolsSend(store, 'TaskStore', 'createTask failed');
             return throwError(() => error);
           })
         );
@@ -144,6 +154,7 @@ export const TaskStore = signalStore(
               isLoading: false,
             });
             toast.success('Task updated successfully');
+            devtoolsSend(store, 'TaskStore', 'updateTask');
           }),
           catchError((error) => {
             patchState(store, {
@@ -151,6 +162,7 @@ export const TaskStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to update task');
+            devtoolsSend(store, 'TaskStore', 'updateTask failed');
             return throwError(() => error);
           })
         );
@@ -166,6 +178,7 @@ export const TaskStore = signalStore(
               selectedTask: task,
               isLoading: false,
             });
+            devtoolsSend(store, 'TaskStore', 'updateTaskStatus');
           }),
           catchError((error) => {
             patchState(store, {
@@ -173,6 +186,7 @@ export const TaskStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to update task status');
+            devtoolsSend(store, 'TaskStore', 'updateTaskStatus failed');
             return throwError(() => error);
           })
         );
@@ -188,6 +202,7 @@ export const TaskStore = signalStore(
               isLoading: false,
             });
             toast.success('Task deleted successfully');
+            devtoolsSend(store, 'TaskStore', 'deleteTask');
           }),
           catchError((error) => {
             patchState(store, {
@@ -195,6 +210,7 @@ export const TaskStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to delete task');
+            devtoolsSend(store, 'TaskStore', 'deleteTask failed');
             return throwError(() => error);
           })
         );

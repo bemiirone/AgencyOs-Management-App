@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { catchError, tap, throwError } from 'rxjs';
 import { signalStore, withState, withMethods, withHooks, patchState } from '@ngrx/signals';
-import { withReduxDevtools } from './with-redux-devtools';
+import { withReduxDevtools, devtoolsSend } from './with-redux-devtools';
 import { User } from '../shared/models/user.model';
 import { API_CONFIG } from '../core/config/api.config';
 import { StorageService } from '../core/services/storage.service';
@@ -44,9 +44,11 @@ export const AuthStore = signalStore(
               isLoading: false,
               error: null,
             });
+            devtoolsSend(store, 'AuthStore', 'login success');
           }),
           catchError((error) => {
             patchState(store, { isLoading: false, error: error.error?.message || 'Login failed' });
+            devtoolsSend(store, 'AuthStore', 'login failed');
             return throwError(() => error);
           })
         );
@@ -66,9 +68,11 @@ export const AuthStore = signalStore(
               isLoading: false,
               error: null,
             });
+            devtoolsSend(store, 'AuthStore', 'register success');
           }),
           catchError((error) => {
             patchState(store, { isLoading: false, error: error.error?.message || 'Registration failed' });
+            devtoolsSend(store, 'AuthStore', 'register failed');
             return throwError(() => error);
           })
         );
@@ -83,6 +87,7 @@ export const AuthStore = signalStore(
           isLoading: false,
           error: null,
         });
+        devtoolsSend(store, 'AuthStore', 'logout');
       },
 
       hasRole(role: string): boolean {

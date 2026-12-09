@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { catchError, tap, throwError } from 'rxjs';
 import { signalStore, withState, withMethods, withHooks, patchState } from '@ngrx/signals';
-import { withReduxDevtools } from './with-redux-devtools';
+import { withReduxDevtools, devtoolsSend } from './with-redux-devtools';
 import { TimeEntry } from '../shared/models/time-entry.model';
 import { API_CONFIG } from '../core/config/api.config';
 import { ToastService } from '../core/services/toast.service';
@@ -61,12 +61,14 @@ export const TimeEntryStore = signalStore(
         return http.get<TimeEntry[]>(url).pipe(
           tap((entries) => {
             patchState(store, { entries, isLoading: false });
+            devtoolsSend(store, 'TimeEntryStore', 'loadEntries');
           }),
           catchError((error) => {
             patchState(store, {
               error: error.error?.message || 'Failed to load time entries',
               isLoading: false,
             });
+            devtoolsSend(store, 'TimeEntryStore', 'loadEntries failed');
             return throwError(() => error);
           })
         );
@@ -78,12 +80,14 @@ export const TimeEntryStore = signalStore(
         return http.get<TimeEntry[]>(API_CONFIG.TIME_ENTRIES.BY_PROJECT(projectId)).pipe(
           tap((entries) => {
             patchState(store, { entries, isLoading: false });
+            devtoolsSend(store, 'TimeEntryStore', 'loadEntries');
           }),
           catchError((error) => {
             patchState(store, {
               error: error.error?.message || 'Failed to load time entries',
               isLoading: false,
             });
+            devtoolsSend(store, 'TimeEntryStore', 'loadEntries failed');
             return throwError(() => error);
           })
         );
@@ -95,12 +99,14 @@ export const TimeEntryStore = signalStore(
         return http.get<TimeEntry[]>(API_CONFIG.TIME_ENTRIES.BY_TASK(taskId)).pipe(
           tap((entries) => {
             patchState(store, { entries, isLoading: false });
+            devtoolsSend(store, 'TimeEntryStore', 'loadEntries');
           }),
           catchError((error) => {
             patchState(store, {
               error: error.error?.message || 'Failed to load time entries',
               isLoading: false,
             });
+            devtoolsSend(store, 'TimeEntryStore', 'loadEntries failed');
             return throwError(() => error);
           })
         );
@@ -148,6 +154,7 @@ export const TimeEntryStore = signalStore(
             });
             toast.info('Timer started');
             ws.emit('startTimer', { timeEntryId: entry._id });
+            devtoolsSend(store, 'TimeEntryStore', 'startTimer');
           }),
           catchError((error) => {
             patchState(store, {
@@ -155,6 +162,7 @@ export const TimeEntryStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to start timer');
+            devtoolsSend(store, 'TimeEntryStore', 'startTimer failed');
             return throwError(() => error);
           })
         );
@@ -174,6 +182,7 @@ export const TimeEntryStore = signalStore(
             const shortDuration = _formatDurationShort(entry.duration);
             toast.success(`Timer stopped — ${shortDuration}`);
             ws.emit('clearTimerTick', {});
+            devtoolsSend(store, 'TimeEntryStore', 'stopTimer');
           }),
           catchError((error) => {
             patchState(store, {
@@ -181,6 +190,7 @@ export const TimeEntryStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to stop timer');
+            devtoolsSend(store, 'TimeEntryStore', 'stopTimer failed');
             return throwError(() => error);
           })
         );
@@ -200,6 +210,7 @@ export const TimeEntryStore = signalStore(
               patchState(store, { runningEntry: null });
             }
             toast.success('Time entry deleted');
+            devtoolsSend(store, 'TimeEntryStore', 'deleteEntry');
           }),
           catchError((error) => {
             patchState(store, {
@@ -207,6 +218,7 @@ export const TimeEntryStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to delete time entry');
+            devtoolsSend(store, 'TimeEntryStore', 'deleteEntry failed');
             return throwError(() => error);
           })
         );

@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { catchError, tap, throwError } from 'rxjs';
 import { signalStore, withState, withMethods, patchState } from '@ngrx/signals';
-import { withReduxDevtools } from './with-redux-devtools';
+import { withReduxDevtools, devtoolsSend } from './with-redux-devtools';
 import { UserAdminService } from '../core/services/user-admin.service';
 import { ToastService } from '../core/services/toast.service';
 import { UserWithRole, CreateUserDto, UpdateUserDto } from './user.types';
@@ -25,6 +25,7 @@ export const UserStore = signalStore(
         return service.findAll().pipe(
           tap((users) => {
             patchState(store, { users, isLoading: false });
+            devtoolsSend(store, 'UserStore', 'loadUsers');
           }),
           catchError((error) => {
             patchState(store, {
@@ -32,6 +33,7 @@ export const UserStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to load users');
+            devtoolsSend(store, 'UserStore', 'loadUsers failed');
             return throwError(() => error);
           })
         );
@@ -47,6 +49,7 @@ export const UserStore = signalStore(
               isLoading: false,
             });
             toast.success('User created successfully');
+            devtoolsSend(store, 'UserStore', 'createUser');
           }),
           catchError((error) => {
             patchState(store, {
@@ -54,6 +57,7 @@ export const UserStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to create user');
+            devtoolsSend(store, 'UserStore', 'createUser failed');
             return throwError(() => error);
           })
         );
@@ -69,6 +73,7 @@ export const UserStore = signalStore(
               isLoading: false,
             });
             toast.success('User updated successfully');
+            devtoolsSend(store, 'UserStore', 'updateUser');
           }),
           catchError((error) => {
             patchState(store, {
@@ -76,6 +81,7 @@ export const UserStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to update user');
+            devtoolsSend(store, 'UserStore', 'updateUser failed');
             return throwError(() => error);
           })
         );
@@ -91,6 +97,7 @@ export const UserStore = signalStore(
               isLoading: false,
             });
             toast.success('Role updated successfully');
+            devtoolsSend(store, 'UserStore', 'updateRole');
           }),
           catchError((error) => {
             patchState(store, {
@@ -98,6 +105,7 @@ export const UserStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to update role');
+            devtoolsSend(store, 'UserStore', 'updateRole failed');
             return throwError(() => error);
           })
         );
@@ -113,6 +121,7 @@ export const UserStore = signalStore(
               isLoading: false,
             });
             toast.success('User deactivated');
+            devtoolsSend(store, 'UserStore', 'softDelete');
           }),
           catchError((error) => {
             patchState(store, {
@@ -120,6 +129,7 @@ export const UserStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to deactivate user');
+            devtoolsSend(store, 'UserStore', 'softDelete failed');
             return throwError(() => error);
           })
         );
@@ -135,6 +145,7 @@ export const UserStore = signalStore(
               isLoading: false,
             });
             toast.success('User reactivated');
+            devtoolsSend(store, 'UserStore', 'reactivate');
           }),
           catchError((error) => {
             patchState(store, {
@@ -142,6 +153,7 @@ export const UserStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to reactivate user');
+            devtoolsSend(store, 'UserStore', 'reactivate failed');
             return throwError(() => error);
           })
         );

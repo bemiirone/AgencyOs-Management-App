@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { catchError, tap, throwError } from 'rxjs';
 import { signalStore, withState, withMethods, patchState } from '@ngrx/signals';
-import { withReduxDevtools } from './with-redux-devtools';
+import { withReduxDevtools, devtoolsSend } from './with-redux-devtools';
 import { Invoice } from '../shared/models/invoice.model';
 import { TimeEntry } from '../shared/models/time-entry.model';
 import { API_CONFIG } from '../core/config/api.config';
@@ -35,12 +35,14 @@ export const InvoiceStore = signalStore(
         return http.get<Invoice[]>(url).pipe(
           tap((invoices: Invoice[]) => {
             patchState(store, { invoices, isLoading: false });
+            devtoolsSend(store, 'InvoiceStore', 'loadInvoices');
           }),
           catchError((error: ErrorResponse) => {
             patchState(store, {
               error: error.error?.message || 'Failed to load invoices',
               isLoading: false,
             });
+            devtoolsSend(store, 'InvoiceStore', 'loadInvoices failed');
             return throwError(() => error);
           })
         );
@@ -52,12 +54,14 @@ export const InvoiceStore = signalStore(
         return http.get<Invoice>(API_CONFIG.INVOICES.DETAIL(id)).pipe(
           tap((invoice: Invoice) => {
             patchState(store, { selectedInvoice: invoice, isLoading: false });
+            devtoolsSend(store, 'InvoiceStore', 'loadInvoice');
           }),
           catchError((error: ErrorResponse) => {
             patchState(store, {
               error: error.error?.message || 'Failed to load invoice',
               isLoading: false,
             });
+            devtoolsSend(store, 'InvoiceStore', 'loadInvoice failed');
             return throwError(() => error);
           })
         );
@@ -73,6 +77,7 @@ export const InvoiceStore = signalStore(
               isLoading: false,
             });
             toast.success('Invoice created successfully');
+            devtoolsSend(store, 'InvoiceStore', 'createInvoice');
           }),
           catchError((error: ErrorResponse) => {
             patchState(store, {
@@ -80,6 +85,7 @@ export const InvoiceStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to create invoice');
+            devtoolsSend(store, 'InvoiceStore', 'createInvoice failed');
             return throwError(() => error);
           })
         );
@@ -96,6 +102,7 @@ export const InvoiceStore = signalStore(
               isLoading: false,
             });
             toast.success('Invoice updated successfully');
+            devtoolsSend(store, 'InvoiceStore', 'updateInvoice');
           }),
           catchError((error: ErrorResponse) => {
             patchState(store, {
@@ -103,6 +110,7 @@ export const InvoiceStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to update invoice');
+            devtoolsSend(store, 'InvoiceStore', 'updateInvoice failed');
             return throwError(() => error);
           })
         );
@@ -118,6 +126,7 @@ export const InvoiceStore = signalStore(
               isLoading: false,
             });
             toast.success('Invoice deleted successfully');
+            devtoolsSend(store, 'InvoiceStore', 'deleteInvoice');
           }),
           catchError((error: ErrorResponse) => {
             patchState(store, {
@@ -125,6 +134,7 @@ export const InvoiceStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to delete invoice');
+            devtoolsSend(store, 'InvoiceStore', 'deleteInvoice failed');
             return throwError(() => error);
           })
         );
@@ -141,6 +151,7 @@ export const InvoiceStore = signalStore(
               isLoading: false,
             });
             toast.success('Invoice sent successfully');
+            devtoolsSend(store, 'InvoiceStore', 'sendInvoice');
           }),
           catchError((error: ErrorResponse) => {
             patchState(store, {
@@ -148,6 +159,7 @@ export const InvoiceStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to send invoice');
+            devtoolsSend(store, 'InvoiceStore', 'sendInvoice failed');
             return throwError(() => error);
           })
         );
@@ -164,6 +176,7 @@ export const InvoiceStore = signalStore(
               isLoading: false,
             });
             toast.success('Invoice marked as paid');
+            devtoolsSend(store, 'InvoiceStore', 'payInvoice');
           }),
           catchError((error: ErrorResponse) => {
             patchState(store, {
@@ -171,6 +184,7 @@ export const InvoiceStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to mark invoice as paid');
+            devtoolsSend(store, 'InvoiceStore', 'payInvoice failed');
             return throwError(() => error);
           })
         );
@@ -204,9 +218,11 @@ export const InvoiceStore = signalStore(
         return http.post(API_CONFIG.INVOICES.RESEND_OVERDUE(id), {}).pipe(
           tap(() => {
             toast.success('Overdue reminder sent successfully');
+            devtoolsSend(store, 'InvoiceStore', 'resendOverdueReminder');
           }),
           catchError((error: ErrorResponse) => {
             toast.error(error.error?.message || 'Failed to resend overdue reminder');
+            devtoolsSend(store, 'InvoiceStore', 'resendOverdueReminder failed');
             return throwError(() => error);
           })
         );

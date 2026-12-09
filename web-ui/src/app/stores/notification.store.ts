@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { catchError, tap, throwError } from 'rxjs';
 import { signalStore, withState, withMethods, patchState } from '@ngrx/signals';
-import { withReduxDevtools } from './with-redux-devtools';
+import { withReduxDevtools, devtoolsSend } from './with-redux-devtools';
 import { Notification } from '../shared/models/notification.model';
 import { API_CONFIG } from '../core/config/api.config';
 
@@ -47,8 +47,10 @@ export const NotificationStore = signalStore(
               notifications: updated,
               unreadCount: updated.filter((n: Notification) => n.status === 'pending').length,
             });
+            devtoolsSend(store, 'NotificationStore', 'markAsRead');
           }),
           catchError((error) => {
+            devtoolsSend(store, 'NotificationStore', 'markAsRead failed');
             return throwError(() => error);
           })
         );

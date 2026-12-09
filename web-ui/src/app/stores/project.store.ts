@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { catchError, tap, throwError } from 'rxjs';
 import { signalStore, withState, withMethods, patchState } from '@ngrx/signals';
-import { withReduxDevtools } from './with-redux-devtools';
+import { withReduxDevtools, devtoolsSend } from './with-redux-devtools';
 import { Project } from '../shared/models/project.model';
 import { PaginatedResponse } from '../shared/models/paginated-response.model';
 import { API_CONFIG } from '../core/config/api.config';
@@ -39,12 +39,14 @@ export const ProjectStore = signalStore(
               totalPages: response.totalPages,
               isLoading: false,
             });
+            devtoolsSend(store, 'ProjectStore', 'loadProjects');
           }),
           catchError((error) => {
             patchState(store, {
               error: error.error?.message || 'Failed to load projects',
               isLoading: false,
             });
+            devtoolsSend(store, 'ProjectStore', 'loadProjects failed');
             return throwError(() => error);
           })
         );
@@ -60,12 +62,14 @@ export const ProjectStore = signalStore(
               total: response.total,
               isLoading: false,
             });
+            devtoolsSend(store, 'ProjectStore', 'loadAllProjects');
           }),
           catchError((error) => {
             patchState(store, {
               error: error.error?.message || 'Failed to load projects',
               isLoading: false,
             });
+            devtoolsSend(store, 'ProjectStore', 'loadAllProjects failed');
             return throwError(() => error);
           })
         );
@@ -80,12 +84,14 @@ export const ProjectStore = signalStore(
               selectedProject: project,
               isLoading: false,
             });
+            devtoolsSend(store, 'ProjectStore', 'loadProject');
           }),
           catchError((error) => {
             patchState(store, {
               error: error.error?.message || 'Failed to load project',
               isLoading: false,
             });
+            devtoolsSend(store, 'ProjectStore', 'loadProject failed');
             return throwError(() => error);
           })
         );
@@ -101,6 +107,7 @@ export const ProjectStore = signalStore(
               isLoading: false,
             });
             toast.success('Project created successfully');
+            devtoolsSend(store, 'ProjectStore', 'createProject');
           }),
           catchError((error) => {
             patchState(store, {
@@ -108,6 +115,7 @@ export const ProjectStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to create project');
+            devtoolsSend(store, 'ProjectStore', 'createProject failed');
             return throwError(() => error);
           })
         );
@@ -124,6 +132,7 @@ export const ProjectStore = signalStore(
               isLoading: false,
             });
             toast.success('Project updated successfully');
+            devtoolsSend(store, 'ProjectStore', 'updateProject');
           }),
           catchError((error) => {
             patchState(store, {
@@ -131,6 +140,7 @@ export const ProjectStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to update project');
+            devtoolsSend(store, 'ProjectStore', 'updateProject failed');
             return throwError(() => error);
           })
         );
@@ -146,6 +156,7 @@ export const ProjectStore = signalStore(
               isLoading: false,
             });
             toast.success('Project deleted successfully');
+            devtoolsSend(store, 'ProjectStore', 'deleteProject');
           }),
           catchError((error) => {
             patchState(store, {
@@ -153,6 +164,7 @@ export const ProjectStore = signalStore(
               isLoading: false,
             });
             toast.error('Failed to delete project');
+            devtoolsSend(store, 'ProjectStore', 'deleteProject failed');
             return throwError(() => error);
           })
         );

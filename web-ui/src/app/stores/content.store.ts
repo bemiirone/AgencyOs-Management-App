@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { catchError, tap, throwError } from 'rxjs';
 import { signalStore, withState, withMethods, patchState } from '@ngrx/signals';
-import { withReduxDevtools } from './with-redux-devtools';
+import { withReduxDevtools, devtoolsSend } from './with-redux-devtools';
 import { ContentService, ContentEntry } from '../shared/services/content.service';
 
 export const ContentStore = signalStore(
@@ -38,9 +38,11 @@ export const ContentStore = signalStore(
               map.set(entry.key, entry.value);
             }
             patchState(store, { entries: map, isLoaded: true, isLoading: false });
+            devtoolsSend(store, 'ContentStore', 'loadAll success');
           }),
           catchError((error) => {
             patchState(store, { isLoading: false });
+            devtoolsSend(store, 'ContentStore', 'loadAll failed');
             return throwError(() => error);
           }),
         );

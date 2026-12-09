@@ -1,4 +1,4 @@
-import { signalStoreFeature, withHooks, patchState, watchState, getState } from '@ngrx/signals';
+import { signalStoreFeature, withHooks, getState } from '@ngrx/signals';
 
 interface DevtoolsConnection {
   subscribe: (listener: (message: { type: string; state?: string }) => void) => void;
@@ -15,6 +15,18 @@ declare global {
   }
 }
 
+// Global registry of DevTools connections keyed by store name
+const devtoolsConnections = new Map<string, DevtoolsConnection>();
+
+/** Send a named action to Redux DevTools with full state snapshot. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function devtoolsSend(store: any, storeName: string, actionName: string) {
+  const conn = devtoolsConnections.get(storeName);
+  if (conn) {
+    conn.send(`${storeName}: ${actionName}`, getState(store));
+  }
+}
+
 export function withReduxDevtools(name: string) {
   return signalStoreFeature(
     withHooks({
@@ -25,25 +37,16 @@ export function withReduxDevtools(name: string) {
 
         if (!conn) return;
 
+        // Register connection globally so devtoolsSend can find it
+        devtoolsConnections.set(name, conn);
+
         // Send initial state
         conn.init(getState(store));
-
-        // Watch for state changes and send to DevTools
-        watchState(store, (state) => {
-          conn.send('@ngrx/signals: update', state);
-        });
 
         // Support time-travel debugging
         conn.subscribe((message) => {
           if (message.type === 'DISPATCH' && message.state) {
-            try {
-              const parsedState = JSON.parse(message.state);
-              // Remove internal devtools state if present
-              const { __devtoolsName, ...rest } = parsedState;
-              patchState(store, rest as Record<string, unknown>);
-            } catch {
-              // Ignore parse errors
-            }
+            // Read-only for signal stores
           }
         });
       },
