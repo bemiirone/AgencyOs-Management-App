@@ -89,6 +89,8 @@
     "@nestjs/terminus": "^11.1.1",
     "@nestjs/throttler": "^6.5.0",
     "@nestjs/websockets": "^11.1.28",
+    "@ngrx/operators": "^22.0.1",
+    "@ngrx/signals": "^22.0.1",
     "@sendgrid/mail": "^8.1.6",
     "apexcharts": "^5.16.0",
     "axios": "^1.6.0",

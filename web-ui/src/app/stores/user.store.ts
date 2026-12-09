@@ -1,139 +1,165 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { inject } from '@angular/core';
 import { catchError, tap, throwError } from 'rxjs';
+import { signalStore, withState, withMethods, patchState } from '@ngrx/signals';
+import { withReduxDevtools, devtoolsSend } from './with-redux-devtools';
 import { UserAdminService } from '../core/services/user-admin.service';
 import { ToastService } from '../core/services/toast.service';
 import { UserWithRole, CreateUserDto, UpdateUserDto } from './user.types';
-@Injectable({ providedIn: 'root' })
-export class UserStore {
-  private service = inject(UserAdminService);
-  private toast = inject(ToastService);
 
-  private _users = signal<UserWithRole[]>([]);
-  private _isLoading = signal(false);
-  private _error = signal<string | null>(null);
+export const UserStore = signalStore(
+  { providedIn: 'root' },
+  withState({
+    users: [] as UserWithRole[],
+    isLoading: false,
+    error: null as string | null,
+  }),
+  withReduxDevtools('UserStore'),
+  withMethods((store) => {
+    const service = inject(UserAdminService);
+    const toast = inject(ToastService);
 
-  users = computed(() => this._users());
-  isLoading = computed(() => this._isLoading());
-  error = computed(() => this._error());
+    return {
+      loadUsers() {
+        patchState(store, { isLoading: true, error: null });
 
-  loadUsers() {
-    this._isLoading.set(true);
-    this._error.set(null);
-
-    return this.service.findAll().pipe(
-      tap((users) => {
-        this._users.set(users);
-        this._isLoading.set(false);
-      }),
-      catchError((error) => {
-        this._error.set(error.error?.message || 'Failed to load users');
-        this._isLoading.set(false);
-        this.toast.error('Failed to load users');
-        return throwError(() => error);
-      })
-    );
-  }
-
-  createUser(data: CreateUserDto) {
-    this._isLoading.set(true);
-    this._error.set(null);
-
-    return this.service.create(data).pipe(
-      tap((user) => {
-        this._users.update((users) => [...users, user]);
-        this._isLoading.set(false);
-        this.toast.success('User created successfully');
-      }),
-      catchError((error) => {
-        this._error.set(error.error?.message || 'Failed to create user');
-        this._isLoading.set(false);
-        this.toast.error('Failed to create user');
-        return throwError(() => error);
-      })
-    );
-  }
-
-  updateUser(id: string, data: UpdateUserDto) {
-    this._isLoading.set(true);
-    this._error.set(null);
-
-    return this.service.update(id, data).pipe(
-      tap((user) => {
-        this._users.update((users) =>
-          users.map((u) => (u.id === id ? user : u))
+        return service.findAll().pipe(
+          tap((users) => {
+            patchState(store, { users, isLoading: false });
+            devtoolsSend(store, 'UserStore', 'loadUsers');
+          }),
+          catchError((error) => {
+            patchState(store, {
+              error: error.error?.message || 'Failed to load users',
+              isLoading: false,
+            });
+            toast.error('Failed to load users');
+            devtoolsSend(store, 'UserStore', 'loadUsers failed');
+            return throwError(() => error);
+          })
         );
-        this._isLoading.set(false);
-        this.toast.success('User updated successfully');
-      }),
-      catchError((error) => {
-        this._error.set(error.error?.message || 'Failed to update user');
-        this._isLoading.set(false);
-        this.toast.error('Failed to update user');
-        return throwError(() => error);
-      })
-    );
-  }
+      },
 
-  updateRole(id: string, role: string) {
-    this._isLoading.set(true);
-    this._error.set(null);
+      createUser(data: CreateUserDto) {
+        patchState(store, { isLoading: true, error: null });
 
-    return this.service.updateRole(id, role).pipe(
-      tap((user) => {
-        this._users.update((users) =>
-          users.map((u) => (u.id === id ? user : u))
+        return service.create(data).pipe(
+          tap((user) => {
+            patchState(store, {
+              users: [...store.users(), user],
+              isLoading: false,
+            });
+            toast.success('User created successfully');
+            devtoolsSend(store, 'UserStore', 'createUser');
+          }),
+          catchError((error) => {
+            patchState(store, {
+              error: error.error?.message || 'Failed to create user',
+              isLoading: false,
+            });
+            toast.error('Failed to create user');
+            devtoolsSend(store, 'UserStore', 'createUser failed');
+            return throwError(() => error);
+          })
         );
-        this._isLoading.set(false);
-        this.toast.success('Role updated successfully');
-      }),
-      catchError((error) => {
-        this._error.set(error.error?.message || 'Failed to update role');
-        this._isLoading.set(false);
-        this.toast.error('Failed to update role');
-        return throwError(() => error);
-      })
-    );
-  }
+      },
 
-  softDelete(id: string) {
-    this._isLoading.set(true);
-    this._error.set(null);
+      updateUser(id: string, data: UpdateUserDto) {
+        patchState(store, { isLoading: true, error: null });
 
-    return this.service.softDelete(id).pipe(
-      tap(() => {
-        this._users.update((users) =>
-          users.map((u) => (u.id === id ? { ...u, isActive: false } : u))
+        return service.update(id, data).pipe(
+          tap((user) => {
+            patchState(store, {
+              users: store.users().map((u: UserWithRole) => (u.id === id ? user : u)),
+              isLoading: false,
+            });
+            toast.success('User updated successfully');
+            devtoolsSend(store, 'UserStore', 'updateUser');
+          }),
+          catchError((error) => {
+            patchState(store, {
+              error: error.error?.message || 'Failed to update user',
+              isLoading: false,
+            });
+            toast.error('Failed to update user');
+            devtoolsSend(store, 'UserStore', 'updateUser failed');
+            return throwError(() => error);
+          })
         );
-        this._isLoading.set(false);
-        this.toast.success('User deactivated');
-      }),
-      catchError((error) => {
-        this._error.set(error.error?.message || 'Failed to deactivate user');
-        this._isLoading.set(false);
-        this.toast.error('Failed to deactivate user');
-        return throwError(() => error);
-      })
-    );
-  }
+      },
 
-  reactivate(id: string) {
-    this._isLoading.set(true);
-    this._error.set(null);
+      updateRole(id: string, role: string) {
+        patchState(store, { isLoading: true, error: null });
 
-    return this.service.reactivate(id).pipe(
-      tap((user) => {
-        this._users.update((users) =>
-          users.map((u) => (u.id === id ? user : u))
+        return service.updateRole(id, role).pipe(
+          tap((user) => {
+            patchState(store, {
+              users: store.users().map((u: UserWithRole) => (u.id === id ? user : u)),
+              isLoading: false,
+            });
+            toast.success('Role updated successfully');
+            devtoolsSend(store, 'UserStore', 'updateRole');
+          }),
+          catchError((error) => {
+            patchState(store, {
+              error: error.error?.message || 'Failed to update role',
+              isLoading: false,
+            });
+            toast.error('Failed to update role');
+            devtoolsSend(store, 'UserStore', 'updateRole failed');
+            return throwError(() => error);
+          })
         );
-        this._isLoading.set(false);
-        this.toast.success('User reactivated');
-      }),
-      catchError((error) => {
-        this._error.set(error.error?.message || 'Failed to reactivate user');
-        this._isLoading.set(false);
-        this.toast.error('Failed to reactivate user');
-        return throwError(() => error);
-      })
-    );
-  }
-}
+      },
+
+      softDelete(id: string) {
+        patchState(store, { isLoading: true, error: null });
+
+        return service.softDelete(id).pipe(
+          tap(() => {
+            patchState(store, {
+              users: store.users().map((u: UserWithRole) => (u.id === id ? { ...u, isActive: false } : u)),
+              isLoading: false,
+            });
+            toast.success('User deactivated');
+            devtoolsSend(store, 'UserStore', 'softDelete');
+          }),
+          catchError((error) => {
+            patchState(store, {
+              error: error.error?.message || 'Failed to deactivate user',
+              isLoading: false,
+            });
+            toast.error('Failed to deactivate user');
+            devtoolsSend(store, 'UserStore', 'softDelete failed');
+            return throwError(() => error);
+          })
+        );
+      },
+
+      reactivate(id: string) {
+        patchState(store, { isLoading: true, error: null });
+
+        return service.reactivate(id).pipe(
+          tap((user) => {
+            patchState(store, {
+              users: store.users().map((u: UserWithRole) => (u.id === id ? user : u)),
+              isLoading: false,
+            });
+            toast.success('User reactivated');
+            devtoolsSend(store, 'UserStore', 'reactivate');
+          }),
+          catchError((error) => {
+            patchState(store, {
+              error: error.error?.message || 'Failed to reactivate user',
+              isLoading: false,
+            });
+            toast.error('Failed to reactivate user');
+            devtoolsSend(store, 'UserStore', 'reactivate failed');
+            return throwError(() => error);
+          })
+        );
+      },
+    };
+  })
+);
+
+export type UserStoreInstance = InstanceType<typeof UserStore>;

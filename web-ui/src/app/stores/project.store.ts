@@ -1,147 +1,176 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { catchError, tap, throwError } from 'rxjs';
+import { signalStore, withState, withMethods, patchState } from '@ngrx/signals';
+import { withReduxDevtools, devtoolsSend } from './with-redux-devtools';
 import { Project } from '../shared/models/project.model';
 import { PaginatedResponse } from '../shared/models/paginated-response.model';
 import { API_CONFIG } from '../core/config/api.config';
 import { ToastService } from '../core/services/toast.service';
 
-@Injectable({ providedIn: 'root' })
-export class ProjectStore {
-  private http = inject(HttpClient);
-  private toast = inject(ToastService);
+export const ProjectStore = signalStore(
+  { providedIn: 'root' },
+  withState({
+    projects: [] as Project[],
+    selectedProject: null as Project | null,
+    isLoading: false,
+    error: null as string | null,
+    total: 0,
+    page: 1,
+    limit: 10,
+    totalPages: 0,
+  }),
+  withReduxDevtools('ProjectStore'),
+  withMethods((store) => {
+    const http = inject(HttpClient);
+    const toast = inject(ToastService);
 
-  private _projects = signal<Project[]>([]);
-  private _selectedProject = signal<Project | null>(null);
-  private _isLoading = signal(false);
-  private _error = signal<string | null>(null);
-  private _total = signal(0);
-  private _page = signal(1);
-  private _limit = signal(10);
-  private _totalPages = signal(0);
+    return {
+      loadProjects(page = 1, limit = 10) {
+        patchState(store, { isLoading: true, error: null });
 
-  projects = computed(() => this._projects());
-  selectedProject = computed(() => this._selectedProject());
-  isLoading = computed(() => this._isLoading());
-  error = computed(() => this._error());
-  total = computed(() => this._total());
-  page = computed(() => this._page());
-  limit = computed(() => this._limit());
-  totalPages = computed(() => this._totalPages());
-
-  loadProjects(page = 1, limit = 10) {
-    this._isLoading.set(true);
-    this._error.set(null);
-
-    return this.http.get<PaginatedResponse<Project>>(API_CONFIG.PROJECTS.LIST(page, limit)).pipe(
-      tap((response) => {
-        this._projects.set(response.data);
-        this._total.set(response.total);
-        this._page.set(response.page);
-        this._limit.set(response.limit);
-        this._totalPages.set(response.totalPages);
-        this._isLoading.set(false);
-      }),
-      catchError((error) => {
-        this._error.set(error.error?.message || 'Failed to load projects');
-        this._isLoading.set(false);
-        return throwError(() => error);
-      })
-    );
-  }
-
-  loadAllProjects() {
-    this._isLoading.set(true);
-    this._error.set(null);
-
-    return this.http.get<PaginatedResponse<Project>>(API_CONFIG.PROJECTS.LIST(1, 1000)).pipe(
-      tap((response) => {
-        this._projects.set(response.data);
-        this._total.set(response.total);
-        this._isLoading.set(false);
-      }),
-      catchError((error) => {
-        this._error.set(error.error?.message || 'Failed to load projects');
-        this._isLoading.set(false);
-        return throwError(() => error);
-      })
-    );
-  }
-
-  loadProject(id: string) {
-    this._isLoading.set(true);
-    this._error.set(null);
-
-    return this.http.get<Project>(API_CONFIG.PROJECTS.DETAIL(id)).pipe(
-      tap((project) => {
-        this._selectedProject.set(project);
-        this._isLoading.set(false);
-      }),
-      catchError((error) => {
-        this._error.set(error.error?.message || 'Failed to load project');
-        this._isLoading.set(false);
-        return throwError(() => error);
-      })
-    );
-  }
-
-  createProject(data: Partial<Project>) {
-    this._isLoading.set(true);
-    this._error.set(null);
-
-    return this.http.post<Project>(API_CONFIG.PROJECTS.CREATE, data).pipe(
-      tap((project) => {
-        this._projects.update((projects) => [...projects, project]);
-        this._isLoading.set(false);
-        this.toast.success('Project created successfully');
-      }),
-      catchError((error) => {
-        this._error.set(error.error?.message || 'Failed to create project');
-        this._isLoading.set(false);
-        this.toast.error('Failed to create project');
-        return throwError(() => error);
-      })
-    );
-  }
-
-  updateProject(id: string, data: Partial<Project>) {
-    this._isLoading.set(true);
-    this._error.set(null);
-
-    return this.http.patch<Project>(API_CONFIG.PROJECTS.UPDATE(id), data).pipe(
-      tap((project) => {
-        this._projects.update((projects) =>
-          projects.map((p) => (p._id === id ? project : p))
+        return http.get<PaginatedResponse<Project>>(API_CONFIG.PROJECTS.LIST(page, limit)).pipe(
+          tap((response) => {
+            patchState(store, {
+              projects: response.data,
+              total: response.total,
+              page: response.page,
+              limit: response.limit,
+              totalPages: response.totalPages,
+              isLoading: false,
+            });
+            devtoolsSend(store, 'ProjectStore', 'loadProjects');
+          }),
+          catchError((error) => {
+            patchState(store, {
+              error: error.error?.message || 'Failed to load projects',
+              isLoading: false,
+            });
+            devtoolsSend(store, 'ProjectStore', 'loadProjects failed');
+            return throwError(() => error);
+          })
         );
-        this._selectedProject.set(project);
-        this._isLoading.set(false);
-        this.toast.success('Project updated successfully');
-      }),
-      catchError((error) => {
-        this._error.set(error.error?.message || 'Failed to update project');
-        this._isLoading.set(false);
-        this.toast.error('Failed to update project');
-        return throwError(() => error);
-      })
-    );
-  }
+      },
 
-  deleteProject(id: string) {
-    this._isLoading.set(true);
-    this._error.set(null);
+      loadAllProjects() {
+        patchState(store, { isLoading: true, error: null });
 
-    return this.http.delete(API_CONFIG.PROJECTS.DELETE(id)).pipe(
-      tap(() => {
-        this._projects.update((projects) => projects.filter((p) => p._id !== id));
-        this._isLoading.set(false);
-        this.toast.success('Project deleted successfully');
-      }),
-      catchError((error) => {
-        this._error.set(error.error?.message || 'Failed to delete project');
-        this._isLoading.set(false);
-        this.toast.error('Failed to delete project');
-        return throwError(() => error);
-      })
-    );
-  }
-}
+        return http.get<PaginatedResponse<Project>>(API_CONFIG.PROJECTS.LIST(1, 1000)).pipe(
+          tap((response) => {
+            patchState(store, {
+              projects: response.data,
+              total: response.total,
+              isLoading: false,
+            });
+            devtoolsSend(store, 'ProjectStore', 'loadAllProjects');
+          }),
+          catchError((error) => {
+            patchState(store, {
+              error: error.error?.message || 'Failed to load projects',
+              isLoading: false,
+            });
+            devtoolsSend(store, 'ProjectStore', 'loadAllProjects failed');
+            return throwError(() => error);
+          })
+        );
+      },
+
+      loadProject(id: string) {
+        patchState(store, { isLoading: true, error: null });
+
+        return http.get<Project>(API_CONFIG.PROJECTS.DETAIL(id)).pipe(
+          tap((project) => {
+            patchState(store, {
+              selectedProject: project,
+              isLoading: false,
+            });
+            devtoolsSend(store, 'ProjectStore', 'loadProject');
+          }),
+          catchError((error) => {
+            patchState(store, {
+              error: error.error?.message || 'Failed to load project',
+              isLoading: false,
+            });
+            devtoolsSend(store, 'ProjectStore', 'loadProject failed');
+            return throwError(() => error);
+          })
+        );
+      },
+
+      createProject(data: Partial<Project>) {
+        patchState(store, { isLoading: true, error: null });
+
+        return http.post<Project>(API_CONFIG.PROJECTS.CREATE, data).pipe(
+          tap((project) => {
+            patchState(store, {
+              projects: [...store.projects(), project],
+              isLoading: false,
+            });
+            toast.success('Project created successfully');
+            devtoolsSend(store, 'ProjectStore', 'createProject');
+          }),
+          catchError((error) => {
+            patchState(store, {
+              error: error.error?.message || 'Failed to create project',
+              isLoading: false,
+            });
+            toast.error('Failed to create project');
+            devtoolsSend(store, 'ProjectStore', 'createProject failed');
+            return throwError(() => error);
+          })
+        );
+      },
+
+      updateProject(id: string, data: Partial<Project>) {
+        patchState(store, { isLoading: true, error: null });
+
+        return http.patch<Project>(API_CONFIG.PROJECTS.UPDATE(id), data).pipe(
+          tap((project) => {
+            patchState(store, {
+              projects: store.projects().map((p: Project) => (p._id === id ? project : p)),
+              selectedProject: project,
+              isLoading: false,
+            });
+            toast.success('Project updated successfully');
+            devtoolsSend(store, 'ProjectStore', 'updateProject');
+          }),
+          catchError((error) => {
+            patchState(store, {
+              error: error.error?.message || 'Failed to update project',
+              isLoading: false,
+            });
+            toast.error('Failed to update project');
+            devtoolsSend(store, 'ProjectStore', 'updateProject failed');
+            return throwError(() => error);
+          })
+        );
+      },
+
+      deleteProject(id: string) {
+        patchState(store, { isLoading: true, error: null });
+
+        return http.delete(API_CONFIG.PROJECTS.DELETE(id)).pipe(
+          tap(() => {
+            patchState(store, {
+              projects: store.projects().filter((p: Project) => p._id !== id),
+              isLoading: false,
+            });
+            toast.success('Project deleted successfully');
+            devtoolsSend(store, 'ProjectStore', 'deleteProject');
+          }),
+          catchError((error) => {
+            patchState(store, {
+              error: error.error?.message || 'Failed to delete project',
+              isLoading: false,
+            });
+            toast.error('Failed to delete project');
+            devtoolsSend(store, 'ProjectStore', 'deleteProject failed');
+            return throwError(() => error);
+          })
+        );
+      },
+    };
+  })
+);
+
+export type ProjectStoreInstance = InstanceType<typeof ProjectStore>;
